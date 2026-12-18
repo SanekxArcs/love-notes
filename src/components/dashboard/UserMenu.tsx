@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { WraperIfAdmin } from "@/components/auth/WraperIfAdmin";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { PersonAvatar } from "@/components/partner/PersonAvatar";
 import { AuthStatus } from "../auth/auth-status";
 import { useTheme } from "next-themes";
 
@@ -27,19 +28,6 @@ export function UserMenu() {
   const setDarkTheme = useCallback(() => setTheme("dark"), [setTheme]);
   const setSystemTheme = useCallback(() => setTheme("system"), [setTheme]);
   const handleSignOut = useCallback(() => signOut(), []);
-
-  const getInitials = (name?: string): string => {
-    if (!name) return "U";
-
-    const parts = name.trim().split(" ");
-    if (parts.length === 1) {
-      return parts[0].charAt(0).toUpperCase();
-    }
-
-    return (
-      parts[0].charAt(0) + parts[parts.length - 1].charAt(0)
-    ).toUpperCase();
-  };
 
   return (
     <DropdownMenu>
@@ -54,8 +42,12 @@ export function UserMenu() {
             {user?.image ? (
               <AvatarImage src={user.image} alt={user?.name || "User avatar"} />
             ) : null}
-            <AvatarFallback className="bg-pink-100 text-xs font-bold text-pink-700 dark:bg-pink-950/55 dark:text-pink-200">
-              {getInitials(user?.name || "")}
+            <AvatarFallback className="bg-transparent">
+              {/* Seeded by the stable user id, so renaming keeps the same face. */}
+              <PersonAvatar
+                seed={user?.id || user?.login || user?.name || "user"}
+                size={32}
+              />
             </AvatarFallback>
           </Avatar>
         </Button>

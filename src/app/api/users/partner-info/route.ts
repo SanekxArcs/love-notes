@@ -14,7 +14,7 @@ export async function GET() {
       return NextResponse.json({ error: "Partner not found" }, { status: 404 });
     }
 
-    return NextResponse.json({ name: partner.name });
+    return NextResponse.json({ id: partner._id, name: partner.name });
   } catch (error) {
     console.error("Error fetching partner information:", error);
     return NextResponse.json(

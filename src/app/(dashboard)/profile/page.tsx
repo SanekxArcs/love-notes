@@ -50,6 +50,9 @@ import {
 } from "@/components/ui/select";
 import { SCAN_LANGUAGES } from "@/lib/languages";
 import { FirstVisitTour } from "@/components/onboarding/FirstVisitTour";
+import { happy, love } from "blobatar/expression";
+import { PersonAvatar } from "@/components/partner/PersonAvatar";
+import { resetPartnerCache } from "@/hooks/use-partner";
 import { InvitePartnerDialog } from "@/components/partner/InvitePartnerDialog";
 import {
   AlertDialog,
@@ -61,6 +64,40 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+
+interface ProfileHeroProps {
+  selfSeed?: string;
+  name?: string;
+  partnerSeed: string | null;
+  partnerName: string | null;
+}
+
+/** Big animated avatar on top of the profile, with the partner tucked beside it. */
+function ProfileHero({ selfSeed, name, partnerSeed, partnerName }: ProfileHeroProps) {
+  return (
+    <section className="mb-4 flex flex-col items-center rounded-[1.75rem] border border-white/60 bg-white/52 px-4 pt-6 pb-5 text-center shadow-[inset_0_1px_1px_rgba(255,255,255,.9),0_12px_34px_rgba(71,40,62,.1)] backdrop-blur-2xl backdrop-saturate-150 dark:border-white/12 dark:bg-zinc-950/48">
+      <div className="relative">
+        <PersonAvatar seed={selfSeed} size={112} animate="always" expression={happy} title={name} />
+        {partnerSeed ? (
+          <PersonAvatar
+            seed={partnerSeed}
+            size={48}
+            animate="hover"
+            expression={love}
+            title={partnerName ?? undefined}
+            className="!absolute -right-6 -bottom-2 ring-4 ring-white/90 dark:ring-zinc-950"
+          />
+        ) : null}
+      </div>
+      <h1 className="mt-4 text-xl font-bold tracking-[-.03em] text-zinc-900 dark:text-white">
+        {name || "Без імені"}
+      </h1>
+      <p className="mt-1 text-xs text-muted-foreground">
+        {partnerName ? `Разом з ${partnerName}` : "Партнера ще не підключено"}
+      </p>
+    </section>
+  );
+}
 
 interface ProfileSectionProps {
   icon: ReactNode;
@@ -153,6 +190,7 @@ export default function UserProfile() {
   const [showPassword, setShowPassword] = useState(false);
   const [showGeminiApiKey, setShowGeminiApiKey] = useState(false);
   const [partnerName, setPartnerName] = useState<string | null>(null);
+  const [partnerUserId, setPartnerUserId] = useState<string | null>(null);
   const [loadingPartner, setLoadingPartner] = useState(false);
   const [isQrDialogOpen, setIsQrDialogOpen] = useState(false);
   const [isScanningQr, setIsScanningQr] = useState(false);
@@ -225,9 +263,12 @@ export default function UserProfile() {
   useEffect(() => {
     async function fetchPartnerInfo() {
       const partnerId = userData?.partnerIdToReceiveFrom;
+      // The partner may have changed here; let other pages refetch it.
+      resetPartnerCache();
 
       if (!partnerId || partnerId.trim() === "") {
         setPartnerName(null);
+        setPartnerUserId(null);
         return;
       }
 
@@ -243,10 +284,12 @@ export default function UserProfile() {
 
         const data = await response.json();
         setPartnerName(data.name || "Невідомий партнер");
+        setPartnerUserId(data.id || null);
       } catch (error) {
         toast.error("Не вдалося отримати інформацію про партнера");
         console.error("Помилка при отриманні інформації про партнера:", error);
         setPartnerName(null);
+        setPartnerUserId(null);
       } finally {
         setLoadingPartner(false);
       }
@@ -522,6 +565,12 @@ export default function UserProfile() {
       <BackButton text="Профіль" />
       <ThemeSetting />
       <FirstVisitTour tour="profile" />
+      <ProfileHero
+        selfSeed={userData?._id}
+        name={userData?.name}
+        partnerSeed={partnerUserId}
+        partnerName={partnerName}
+      />
       <form
         onSubmit={handleSubmit}
         className="space-y-4 [&_input]:h-11 [&_input]:rounded-[1rem] [&_input]:border-white/70 [&_input]:bg-white/45 [&_input]:shadow-[inset_0_1px_0_rgba(255,255,255,.75)] [&_textarea]:rounded-[1rem] [&_textarea]:border-white/70 [&_textarea]:bg-white/45 [&_textarea]:shadow-[inset_0_1px_0_rgba(255,255,255,.75)] dark:[&_input]:border-white/10 dark:[&_input]:bg-white/6 dark:[&_textarea]:border-white/10 dark:[&_textarea]:bg-white/6"
@@ -851,9 +900,17 @@ export default function UserProfile() {
                   <p className="text-xs text-gray-500">Пошук партнера...</p>
                 )}
                 {!loadingPartner && partnerName && (
-                  <p className="text-sm font-medium text-green-600 dark:text-green-400">
+                  <span className="flex items-center gap-2 text-sm font-medium text-green-600 dark:text-green-400">
+                    {partnerUserId ? (
+                      <PersonAvatar
+                        seed={partnerUserId}
+                        size={28}
+                        animate="hover"
+                        expression={love}
+                      />
+                    ) : null}
                     {partnerName}
-                  </p>
+                  </span>
                 )}
               </Label>
               <div className="flex gap-2">

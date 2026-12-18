@@ -13,6 +13,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { formatDistanceToNow } from "date-fns";
 import { uk } from "date-fns/locale";
 import confetti from "canvas-confetti";
+import { love } from "blobatar/expression";
+import { PersonAvatar } from "@/components/partner/PersonAvatar";
 
 // Animated floating hearts background element
 const FloatingHearts = ({ count = 8 }: { count?: number }) => {
@@ -72,6 +74,9 @@ interface LoveMessageCardProps {
   isExtraMessage?: boolean;
   initialLikeState?: boolean;
   onLikeChange?: (id: string, liked: boolean) => void;
+  /** Who wrote the note; shown as the sender's avatar. */
+  partnerSeed?: string;
+  partnerName?: string;
 }
 
 function triggerConfetti() {
@@ -104,6 +109,8 @@ export function LoveMessageCard({
   isExtraMessage = false,
   initialLikeState = false,
   onLikeChange,
+  partnerSeed,
+  partnerName,
 }: LoveMessageCardProps) {
   const [isLiked, setIsLiked] = useState<boolean>(initialLikeState);
 
@@ -142,7 +149,18 @@ export function LoveMessageCard({
         <CardHeader className="px-5 pt-4 pb-0">
           <div className="relative flex items-center justify-between">
             <div className="flex select-none items-center text-xs font-semibold text-pink-700 dark:text-pink-200">
-              {isToday ? <Sparkles size={14} className="mr-1.5" /> : null}
+              {partnerSeed ? (
+                // The sender reacts to your like with a loving face.
+                <PersonAvatar
+                  seed={partnerSeed}
+                  size={28}
+                  expression={isLiked ? love : undefined}
+                  title={partnerName ? `Від: ${partnerName}` : undefined}
+                  className="mr-2"
+                />
+              ) : isToday ? (
+                <Sparkles size={14} className="mr-1.5" />
+              ) : null}
               {isToday
                   ? "Сьогоднішнє повідомлення"
                   : date ? formatDistanceToNow(date, { addSuffix: true, locale: uk }) : ""}

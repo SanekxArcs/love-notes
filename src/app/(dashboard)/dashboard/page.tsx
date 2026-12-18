@@ -16,6 +16,29 @@ import {
 import { PageContainer } from "@/components/ui/page-container";
 import { FirstVisitTour } from "@/components/onboarding/FirstVisitTour";
 import { InvitePartnerDialog } from "@/components/partner/InvitePartnerDialog";
+import { PersonAvatar } from "@/components/partner/PersonAvatar";
+import { usePartnerInfo, useSelfSeed } from "@/hooks/use-partner";
+import { happy, sad, shy, sleepy, thinking, type Expression } from "blobatar/expression";
+
+/**
+ * The partner's avatar acts as the dashboard's mascot and reacts to the day's
+ * state, the way Duolingo's owl does: thinking while a letter loads, happy when
+ * one is waiting, sleepy once today's limit is used, sad when none are left.
+ */
+function partnerMood({
+  isLoading,
+  noMessagesAvailable,
+  canGetMessage,
+}: {
+  isLoading: boolean;
+  noMessagesAvailable: boolean;
+  canGetMessage: boolean;
+}): Expression {
+  if (isLoading) return thinking;
+  if (noMessagesAvailable) return sad;
+  if (canGetMessage) return happy;
+  return sleepy;
+}
 
 export default function Dashboard() {
   const {
@@ -33,6 +56,12 @@ export default function Dashboard() {
   const remainingTime = useCountdown();
   const canGetMessage = messageCount < settings.dailyMessageLimit && !noMessagesAvailable;
   const hasPartner = Boolean(settings.partnerIdToReceiveFrom);
+  const partner = usePartnerInfo(hasPartner);
+  const mood = partnerMood({
+    isLoading: isMessageLoading || isSettingsLoading,
+    noMessagesAvailable,
+    canGetMessage,
+  });
 
   useEffect(() => {
     document.documentElement.classList.add("hide-scrollbar");
@@ -73,6 +102,9 @@ export default function Dashboard() {
         canGetMessage={canGetMessage}
         noMessagesAvailable={noMessagesAvailable}
         isLoading={isMessageLoading || isSettingsLoading}
+        partnerSeed={partner?.id}
+        partnerName={partner?.name}
+        mood={mood}
       />
 
       <div className="hidden md:block">
@@ -85,6 +117,9 @@ export default function Dashboard() {
           isSettingsLoading={isSettingsLoading}
           isMessageLoading={isMessageLoading}
           noMessagesAvailable={noMessagesAvailable}
+          partnerSeed={partner?.id}
+          partnerName={partner?.name}
+          mood={mood}
         />
       </div>
 
@@ -95,6 +130,8 @@ export default function Dashboard() {
         onLikeChange={handleLikeChange}
         animationDelay={0.2}
         isSettingsLoading={isSettingsLoading}
+        partnerSeed={partner?.id}
+        partnerName={partner?.name}
       />
 
       <MessageList
@@ -104,6 +141,8 @@ export default function Dashboard() {
         onLikeChange={handleLikeChange}
         animationDelay={0.5}
         isSettingsLoading={isSettingsLoading}
+        partnerSeed={partner?.id}
+        partnerName={partner?.name}
       />
         </>
       )}
@@ -119,9 +158,7 @@ function NoPartnerState({ partnerId, userName }: { partnerId: string; userName: 
       transition={{ type: "spring", stiffness: 240, damping: 25 }}
       className="my-auto overflow-hidden rounded-[2rem] border border-white/65 bg-white/58 p-5 text-center shadow-[inset_0_1px_1px_rgba(255,255,255,.95),0_20px_60px_rgba(71,40,62,.14)] backdrop-blur-2xl sm:p-8 dark:border-white/15 dark:bg-zinc-950/58"
     >
-      <div className="mx-auto flex h-15 w-15 items-center justify-center rounded-[1.35rem] bg-[linear-gradient(145deg,rgba(255,135,181,.98),rgba(225,52,118,.94))] text-white shadow-[inset_0_1px_1px_rgba(255,255,255,.7),0_10px_24px_rgba(207,49,112,.28)]">
-        <Heart className="h-7 w-7 fill-current" />
-      </div>
+      <NoPartnerPair />
       <p className="mt-6 text-xs font-bold uppercase tracking-[.18em] text-pink-600 dark:text-pink-300">Ваш простір для двох</p>
       <h1 className="mt-2 text-3xl font-bold tracking-[-.05em] text-zinc-900 dark:text-white">Запроси партнера</h1>
       <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-300">
@@ -140,12 +177,32 @@ function NoPartnerState({ partnerId, userName }: { partnerId: string; userName: 
   );
 }
 
+/** You, waiting next to an empty seat that the invited partner will fill. */
+function NoPartnerPair() {
+  const selfSeed = useSelfSeed();
+  return (
+    <div className="mx-auto flex items-center justify-center gap-2">
+      <PersonAvatar seed={selfSeed} size={84} animate="always" expression={shy} heart />
+      <Heart className="h-5 w-5 fill-pink-400 text-pink-400" aria-hidden />
+      <div
+        aria-hidden
+        className="flex h-[84px] w-[84px] items-center justify-center rounded-[32%] border-2 border-dashed border-pink-300/80 text-2xl font-bold text-pink-400 dark:border-pink-400/40"
+      >
+        ?
+      </div>
+    </div>
+  );
+}
+
 interface MobileDashboardOverviewProps {
   messageCount: number;
   dailyLimit: number;
   canGetMessage: boolean;
   noMessagesAvailable: boolean;
   isLoading: boolean;
+  partnerSeed?: string;
+  partnerName?: string;
+  mood: Expression;
 }
 
 function MobileDashboardOverview({
@@ -154,6 +211,9 @@ function MobileDashboardOverview({
   canGetMessage,
   noMessagesAvailable,
   isLoading,
+  partnerSeed,
+  partnerName,
+  mood,
 }: MobileDashboardOverviewProps) {
   const progress = dailyLimit > 0 ? Math.min((messageCount / dailyLimit) * 100, 100) : 0;
   const status = isLoading
@@ -182,9 +242,14 @@ function MobileDashboardOverview({
 
       <div className="rounded-[1.6rem] border border-white/60 bg-white/50 p-3.5 shadow-[inset_0_1px_1px_rgba(255,255,255,.9),0_10px_30px_rgba(71,40,62,.1)] backdrop-blur-2xl backdrop-saturate-150 dark:border-white/12 dark:bg-zinc-950/45">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[1rem] bg-[linear-gradient(145deg,rgba(255,135,181,.95),rgba(225,52,118,.9))] text-white shadow-[inset_0_1px_1px_rgba(255,255,255,.65),0_6px_16px_rgba(207,49,112,.24)]">
-            <Heart className="h-[1.15rem] w-[1.15rem] fill-current" />
-          </div>
+          <PersonAvatar
+            seed={partnerSeed}
+            size={64}
+            animate="always"
+            expression={mood}
+            title={partnerName}
+            heart
+          />
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-3">
               <p className="truncate text-sm font-semibold text-zinc-800 dark:text-zinc-100">
@@ -218,6 +283,9 @@ interface ControlPanelProps {
   isMessageLoading?: boolean;
   onGetNewMessage: () => void;
   noMessagesAvailable: boolean;
+  partnerSeed?: string;
+  partnerName?: string;
+  mood: Expression;
 }
 
 function ControlPanel({
@@ -229,6 +297,9 @@ function ControlPanel({
   isSettingsLoading,
   isMessageLoading,
   noMessagesAvailable,
+  partnerSeed,
+  partnerName,
+  mood,
 }: ControlPanelProps) {
   const showCallButton = messageCount >= dailyLimit || noMessagesAvailable;
   const progress = dailyLimit > 0 ? Math.min((messageCount / dailyLimit) * 100, 100) : 0;
@@ -253,9 +324,14 @@ function ControlPanel({
     >
       <div className="overflow-hidden rounded-[2rem] border border-white/60 bg-white/52 p-5 shadow-[inset_0_1px_1px_rgba(255,255,255,.92),0_16px_46px_rgba(71,40,62,.12)] backdrop-blur-2xl backdrop-saturate-150 dark:border-white/12 dark:bg-zinc-950/48 lg:p-6">
         <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[1.15rem] bg-[linear-gradient(145deg,rgba(255,135,181,.98),rgba(225,52,118,.94))] text-white shadow-[inset_0_1px_1px_rgba(255,255,255,.65),0_9px_24px_rgba(207,49,112,.26)]">
-            <Heart className="h-5 w-5 fill-current" />
-          </div>
+          <PersonAvatar
+            seed={partnerSeed}
+            size={84}
+            animate="always"
+            expression={mood}
+            title={partnerName}
+            heart
+          />
           <div className="min-w-0 flex-1">
             <p className="text-[10px] font-bold uppercase tracking-[.16em] text-pink-700 dark:text-pink-200">
               Твоя любов сьогодні

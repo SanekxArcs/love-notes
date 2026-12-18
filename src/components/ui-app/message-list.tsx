@@ -9,6 +9,8 @@ interface MessageListProps {
   onLikeChange: (id: string, liked: boolean) => void;
   animationDelay: number;
   isSettingsLoading?: boolean;
+  partnerSeed?: string;
+  partnerName?: string;
 }
 
 export function MessageList({
@@ -18,6 +20,8 @@ export function MessageList({
   onLikeChange,
   animationDelay,
   isSettingsLoading,
+  partnerSeed,
+  partnerName,
 }: MessageListProps) {
   // Nothing to show yet (and nothing loading) — skip rendering entirely so
   // the section doesn't leave behind an empty, margined gap on the page.
@@ -85,6 +89,8 @@ export function MessageList({
                     isExtraMessage={msg.category === "extra"}
                     initialLikeState={msg.like}
                     onLikeChange={onLikeChange}
+                    partnerSeed={partnerSeed}
+                    partnerName={partnerName}
                   />
                 </motion.div>
               ))
